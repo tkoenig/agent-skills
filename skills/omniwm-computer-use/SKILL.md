@@ -90,8 +90,8 @@ Workspaces (agreed 2026-10-21; separate work and private contexts):
 |---|---|---|---|
 | 1 | General/default | dwindle | – |
 | 2 | Development/current project | dwindle | – |
-| 3 | Work communication | niri (tabbed) | Slack, Mail, bob web app |
-| 4 | Private | niri (tabbed) | Messages |
+| 3 | Work communication | niri (tabbed) | Slack, Mail, bob web app, Handoff |
+| 4 | Private | niri (tabbed) | Messages, Calendar, Maps |
 | 5 | Maker | dwindle | Bambu Studio |
 | 6 | Agent browser | dwindle | Safari Technology Preview (Safari MCP) |
 
