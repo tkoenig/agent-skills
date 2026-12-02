@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
 const profile = realpathSync(mkdtempSync(join(tmpdir(), "pi-private-shortcut-")));
 writeFileSync(join(profile, "settings.json"), JSON.stringify({
-  extensions: [join(root, "../mlx-core/index.ts"), join(root, "index.ts")],
+  extensions: [join(root, "../splash-core/index.ts"), join(root, "index.ts")],
 }));
 const child = spawn(process.execPath, [realpathSync(process.argv[2]), "--mode", "rpc", "--no-context-files", "--provider", "openai", "--model", "gpt-4o"], {
   cwd: profile, env: { ...process.env, PI_CODING_AGENT_DIR: profile, PI_OFFLINE: "1" }, stdio: ["pipe", "pipe", "pipe"],
@@ -52,8 +52,8 @@ try {
   const after = await call("get_state");
   assert.notEqual(after.sessionId, before.sessionId);
   assert.equal(after.sessionName, "Private");
-  assert.equal(after.model.provider, "mlx-core");
-  assert.equal(after.model.id, "mlx-community/Qwen3.8-27B-4bit");
+  assert.equal(after.model.provider, "splash");
+  assert.equal(after.model.id, "harness-hub/Inkling-2-Mini-pi-adapted");
   const messages = await call("get_messages");
   assert.equal(messages.messages.filter(message => message.role !== "system").length, 0);
   assert.equal(modelStarted, false);

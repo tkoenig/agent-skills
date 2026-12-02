@@ -1,5 +1,5 @@
 import { createLifecycle } from "../lifecycle.ts";
-const manager = createLifecycle(JSON.parse(process.env.MLX_TEST_OPTIONS!));
+const manager = createLifecycle(JSON.parse(process.env.SPLASH_TEST_OPTIONS!));
 process.on("message", async (command: string) => {
   try {
     if (command === "ensure") process.send?.({ state: await manager.ensure() });

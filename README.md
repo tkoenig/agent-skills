@@ -50,10 +50,10 @@ ln -s ~/Development/tkoenig/agent-skills/extensions/infra-guard .pi/extensions/i
 ## Subagents
 
 ### privacy-auditor
-Local-only credential and privacy review with `mlx-core/mlx-community/Qwen3.8-27B-4bit`.
+Local-only credential and privacy review with `splash/harness-hub/Inkling-2-Mini-pi-adapted`.
 Uses fresh context, only `read`, `grep`, `find`, and `ls`, and explicitly loads the
-MLX extension rather than ambient extensions. Returns redacted findings, not values.
-Requires `mlx-core` and its downloaded Qwen model. As with `historian`, agents are
+Splash extension rather than ambient extensions. Returns redacted findings, not values.
+Requires `splash-core` and its downloaded Inkling model. As with `historian`, agents are
 linked separately from `bin/sync` (destination must not already exist):
 
 ```sh
@@ -198,18 +198,19 @@ Re-pitch the previous response with brief context and concise Simplified Technic
 
 ### private
 Adds `/private`: starts a fresh session in the current Pi window, selects local
-Qwen, and names it `Private`. Tools, configuration, and session saving stay normal.
-No launcher, extra prompt, status label, or model lock. Requires `mlx-core` and
-its installed Qwen model.
+Inkling, and names it `Private`. Tools, configuration, and session saving stay normal.
+No launcher, extra prompt, status label, or model lock. Requires `splash-core` and
+its installed Inkling model.
 Enabled through `global_extensions`; see
 [`extensions/private/README.md`](extensions/private/README.md) for boundaries and tests.
 
-### mlx-core
-Local MLX Core / `mlx-serve` provider, adapting Armin Ronacher's `pi-ds4`
-lease, watchdog, and lazy-start approach. Shares downloaded Qwen MLX weights
-with the app but owns a separate loopback server. Enabled through `global_extensions`.
-See [`extensions/mlx-core/README.md`](extensions/mlx-core/README.md) for usage,
-provenance, limitations, and tests.
+### splash-core
+Local [Splash](https://github.com/incoai/splash) provider: starts one loopback
+`splash serve` per configured model on demand and stops it after the last Pi
+session releases it, using Armin Ronacher's `pi-ds4` lease and watchdog approach.
+Enabled through `global_extensions`. See
+[`extensions/splash-core/README.md`](extensions/splash-core/README.md) for settings,
+provenance and tests.
 
 ### infra-guard
 Blocks SSH, Ansible, Terraform, rsync, and scp commands to prevent accidental remote server access. These commands should be executed by the user, not the AI agent.

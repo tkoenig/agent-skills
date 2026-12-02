@@ -36,7 +36,7 @@ global_prompts:
 global_extensions:
   - openai-image-gen
   - current-pr
-  - mlx-core
+  - splash-core
   - private
 
 # GitHub-hosted skills

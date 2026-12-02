@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import register from "./index.ts";
 
-const local = { provider: "mlx-core", id: "mlx-community/Qwen3.8-27B-4bit" };
+const local = { provider: "splash", id: "harness-hub/Inkling-2-Mini-pi-adapted" };
 function harness({ available = true, cancelled = false, select = true, history = [] } = {}) {
   const events = [], notices = [];
   let handler;

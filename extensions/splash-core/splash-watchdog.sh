@@ -2,26 +2,26 @@
 # Adapted from Armin Ronacher's pi-ds4; MIT, see LICENSE and UPSTREAM.md.
 set -u
 
-managed_by="pi-mlx-core-provider"
-mlx_dir=${1:-${MLX_DIR:-}}
+managed_by="pi-splash-core-provider"
+splash_dir=${1:-${SPLASH_DIR:-}}
 
-if [ -z "$mlx_dir" ]; then
-  echo "mlx-watchdog: missing mlx directory" >&2
+if [ -z "$splash_dir" ]; then
+  echo "splash-watchdog: missing splash directory" >&2
   exit 0
 fi
 
-client_dir=${MLX_CLIENT_DIR:-$mlx_dir/clients}
-state_file=${MLX_STATE_FILE:-$mlx_dir/server.json}
-log_file=${MLX_LOG_FILE:-$mlx_dir/log}
-base_url=${MLX_BASE_URL:-}
-port=${MLX_PORT:-}
-lease_ttl_s=${MLX_LEASE_TTL_S:-45}
-poll_s=${MLX_WATCHDOG_POLL_S:-2}
-shutdown_grace_s=${MLX_SHUTDOWN_GRACE_S:-60}
+client_dir=${SPLASH_CLIENT_DIR:-$splash_dir/clients}
+state_file=${SPLASH_STATE_FILE:-$splash_dir/server.json}
+log_file=${SPLASH_LOG_FILE:-$splash_dir/log}
+base_url=${SPLASH_BASE_URL:-}
+port=${SPLASH_PORT:-}
+lease_ttl_s=${SPLASH_LEASE_TTL_S:-45}
+poll_s=${SPLASH_WATCHDOG_POLL_S:-2}
+shutdown_grace_s=${SPLASH_SHUTDOWN_GRACE_S:-60}
 
 log() {
-  mkdir -p "$mlx_dir" 2>/dev/null || true
-  printf '[%s] mlx-watchdog: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*" >> "$log_file" 2>/dev/null || true
+  mkdir -p "$splash_dir" 2>/dev/null || true
+  printf '[%s] splash-watchdog: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*" >> "$log_file" 2>/dev/null || true
 }
 
 pid_alive() {
@@ -101,8 +101,8 @@ current_base_url() {
   [ -n "$value" ] && echo "http://127.0.0.1:$value/v1" || true
 }
 
-looks_like_mlx_server() {
-  process_args "$1" | grep -Eq '(^|[/[:space:]])mlx-serve([[:space:]]|$)'
+looks_like_splash_server() {
+  process_args "$1" | grep -Eq '(^|[/[:space:]])(splash|launcher\.py) serve[[:space:]]|[[:space:]]-m server\.server[[:space:]]'
 }
 
 
@@ -125,8 +125,8 @@ active_lease_count() {
     pid=${name%.json}
     stale=0
 
-    grep -q '"managedBy"[[:space:]]*:[[:space:]]*"pi-mlx-core-provider"' "$file" 2>/dev/null || stale=1
-    grep -q '"usesMlx"[[:space:]]*:[[:space:]]*true' "$file" 2>/dev/null || stale=1
+    grep -q '"managedBy"[[:space:]]*:[[:space:]]*"pi-splash-core-provider"' "$file" 2>/dev/null || stale=1
+    grep -q '"usesSplash"[[:space:]]*:[[:space:]]*true' "$file" 2>/dev/null || stale=1
     pid_alive "$pid" || stale=1
 
     lease_start=$(json_string_field processStart "$file")
@@ -156,7 +156,7 @@ mark_stopping() {
   listen_port=$(current_port)
   [ -n "$listen_port" ] || listen_port=0
   proc_start=$(process_start "$pid")
-  mkdir -p "$mlx_dir" 2>/dev/null || true
+  mkdir -p "$splash_dir" 2>/dev/null || true
   cat > "$state_file.$$.tmp" <<EOF
 {
   "managedBy": "$managed_by",
@@ -183,18 +183,19 @@ clear_state_if_dead() {
 managed_server_pid() {
   [ "$(json_string_field managedBy "$state_file")" = "$managed_by" ] || return 1
   pid=$(state_pid)
-  if [ -n "$pid" ] && pid_alive "$pid" && looks_like_mlx_server "$pid"; then
+  if [ -n "$pid" ] && pid_alive "$pid" && looks_like_splash_server "$pid"; then
     expected_start=$(state_process_start)
     current_start=$(process_start "$pid")
     listen_port=$(state_port)
     args=$(process_args "$pid")
-    case "$args" in *"--host 127.0.0.1"*"--port $listen_port"*) ;; *) return 1 ;; esac
+    case "$args" in *"--port $listen_port "*|*"--port $listen_port") ;; *) return 1 ;; esac
+    case "$args" in *"--host "*) case "$args" in *"--host 127.0.0.1"*) ;; *) return 1 ;; esac ;; esac
     if [ -n "$expected_start" ] && [ "$expected_start" = "$current_start" ]; then
       echo "$pid"
       return 0
     fi
   fi
-  # Deliberately no port-based adoption: MLX Core app servers are never ours.
+  # Deliberately no port-based adoption: foreign Splash servers are never ours.
   return 1
 }
 
@@ -210,15 +211,15 @@ stop_server() {
 
   if [ -z "$pid" ]; then
     /usr/bin/trash "$state_file" 2>/dev/null || true
-    log "no active mlx-serve"
+    log "no active splash"
     return 0
   fi
 
   mark_stopping "$pid"
   if kill -TERM "$pid" 2>/dev/null; then
-    log "sent SIGTERM to mlx-serve pid=$pid"
+    log "sent SIGTERM to splash pid=$pid"
   else
-    log "SIGTERM failed for mlx-serve pid=$pid"
+    log "SIGTERM failed for splash pid=$pid"
     clear_state_if_dead "$pid"
     return 0
   fi
@@ -230,7 +231,7 @@ stop_server() {
   done
 
   if pid_alive "$pid"; then
-    log "mlx-serve pid=$pid still alive after ${shutdown_grace_s}s; sending SIGKILL"
+    log "splash pid=$pid still alive after ${shutdown_grace_s}s; sending SIGKILL"
     if [ "$(managed_server_pid || true)" = "$pid" ]; then
       kill -KILL "$pid" 2>/dev/null || true
     fi
@@ -238,13 +239,13 @@ stop_server() {
   fi
 
   clear_state_if_dead "$pid"
-  log "mlx-serve pid=$pid stopped"
+  log "splash pid=$pid stopped"
 }
 
 # Same directory-lock protocol as the TypeScript lifecycle. The upstream watchdog
 # did not take this lock; sharing it closes the last-lease/new-client race.
-lock_dir="$mlx_dir/lifecycle.lock"
-watchdog_file="$mlx_dir/watchdog.json"
+lock_dir="$splash_dir/lifecycle.lock"
+watchdog_file="$splash_dir/watchdog.json"
 have_lock=0
 unlock() {
   if [ "$have_lock" -eq 1 ]; then
@@ -272,11 +273,11 @@ lock() {
   fi
   return 1
 }
-log "started for $mlx_dir"
+log "started for $splash_dir"
 while :; do
   if ! lock; then sleep "$poll_s"; continue; fi
   if [ "$(active_lease_count)" -eq 0 ] && ! server_has_clients; then
-    log "no active MLX leases; stopping server"
+    log "no active Splash leases; stopping server"
     stop_server
     if [ "$(json_number_field pid "$watchdog_file")" = "$$" ]; then
       /usr/bin/trash "$watchdog_file" 2>/dev/null || true

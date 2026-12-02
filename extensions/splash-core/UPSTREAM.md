@@ -31,42 +31,23 @@ narrow and compare lifecycle fixes against upstream before inventing alternative
 
 ## Intentional differences
 
-1. State lives under `~/.pi/mlx-core`, never `~/.pi/ds4` or MLX Core app state.
-   Server arguments are mlx-serve's, with an explicit loopback bind, no LAN
-   flags, one resident model, and a bounded context. The app-owned server is
+`splash-core` is a fork of this repository's `mlx-core`, which adapted pi-ds4.
+
+1. State lives under `~/.pi/splash-core/servers/<model>`, one lifecycle root
+   per model, because `splash serve` serves exactly one model. Each root has
+   its own lock, leases, watchdog and server. Arguments are Splash's, with an
+   explicit loopback bind and `HF_HUB_OFFLINE=1`. Foreign Splash servers are
    never adopted or stopped; there is no fallback to a process found by port.
-2. The server discovers its shared local model directory and can switch models
-   itself. No per-model server restart or shared reserved-port file is needed:
-   the lifecycle lock serializes allocation/spawn, and streams use the endpoint
-   from the verified server state. No network activity in the extension factory.
+2. Liveness uses Splash's `/health`; startup waits for `/ready`, which stays 503
+   while the model loads and warms up.
 3. The watchdog takes the same lifecycle lock while checking leases and stopping
    the server, preventing a new client acquiring a lease between those steps.
-   Its identity is recorded; it removes that record under the lock on exit.
    A live lock owner is not evicted merely because the lock is old.
 4. Server identity checks fail closed when process start time is missing.
-   The watchdog rechecks identity before KILL. It never finds/adopts a server
-   from a listening port. Configuration conflicts fail rather than restarting
-   a server another session might be using.
-5. `/mlx stop` releases only this session's lease; it cannot force-stop others.
+   The watchdog rechecks identity before KILL. Configuration conflicts fail
+   rather than restarting a server another session might be using.
+5. `/splash stop` releases only this session's leases; it cannot force-stop others.
    Cancellation of one request does not cancel shared startup.
 6. Runtime metadata/locks are moved to macOS Trash, per this machine's policy,
    rather than permanently deleted. This makes the implementation macOS-only.
-7. Catalog uses a conservative subset of mlx-serve v26.9.6's
-   `src/model_discovery.zig` `supported_model_types`: Qwen 3/3.5 text,
-   Llama, Mistral and Gemma 3 text, requiring weights and a chat template.
-   Reasoning is advertised only for Qwen templates declaring thinking;
-   vision, embeddings and media are excluded. This is not a guarantee that
-   every supported architecture/checkpoint works. Inference remains Pi's
-   OpenAI Chat Completions implementation, not copied HTTP code.
-8. Readiness is only `/models` HTTP health plus managed process identity;
-   it does not establish that weights loaded. The spinner says server starting
-   until HTTP-ready, then waits for a model response, never inferring model
-   load state from `/models`. `/mlx status` checks both identity and health
-   without adopting an app-owned server.
-
-## Upstream references
-
-- https://github.com/mitsuhiko/pi-ds4/blob/db8806cd52757fbaf957fe56b54700a1094a30b8/index.ts
-- https://github.com/mitsuhiko/pi-ds4/blob/db8806cd52757fbaf957fe56b54700a1094a30b8/ds4-watchdog.sh
-- mlx-serve v26.9.6 architecture discovery: https://github.com/ddalcu/mlx-serve/blob/v26.9.6/src/model_discovery.zig
-- mlx-serve CLI contract: https://github.com/ddalcu/mlx-serve/blob/v26.9.6/docs/cli.md
+7. Models come from `settings.json`, not from scanning a directory.

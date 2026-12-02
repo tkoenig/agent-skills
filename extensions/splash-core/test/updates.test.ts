@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkUpdates, compareVersions } from "../updates.ts";
-const versionReader = async () => "mlx-serve 26.9.1\nmlx 0.32.2\n";
+const versionReader = async () => "Splash 1.7.3\n";
 
 test("version comparison is numeric and doesn't misclassify prereleases", () => {
   assert.equal(compareVersions("26.9.1", "v26.9.6"), -1);
@@ -13,15 +13,15 @@ test("offline update check never contacts GitHub", async () => {
   const result = await checkUpdates("unused", { versionReader, offline: true,
     fetcher: async () => { throw new Error("Must not make a request"); },
   });
-  assert.match(result, /26.9.1/); assert.match(result, /skipped/);
+  assert.match(result, /1.7.3/); assert.match(result, /skipped/);
 });
 test("explicit check sends no auth or local data, reports stable release", async () => {
   const result = await checkUpdates("unused", { versionReader, fetcher: async (url, options) => {
-    assert.equal(url, "https://api.github.com/repos/ddalcu/mlx-serve/releases/latest");
+    assert.equal(url, "https://api.github.com/repos/incoai/splash/releases/latest");
     assert.equal(options?.body, undefined);
     assert.equal(new Headers(options?.headers).has("Authorization"), false);
     assert.equal(options?.redirect, "error");
-    return Response.json({ tag_name: "v26.9.6", prerelease: false, draft: false });
+    return Response.json({ tag_name: "1.7.5", prerelease: false, draft: false });
   } });
   assert.match(result, /Update available/); assert.match(result, /No updates installed/);
 });

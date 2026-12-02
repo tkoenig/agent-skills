@@ -72,7 +72,7 @@ class LogViewer implements Component {
     const start = Math.max(0, this.lines.length - height - this.scroll);
     const body = this.lines.slice(start, start + height);
     const row = (s: string) => truncateToWidth(s.replace(/[\x00-\x1f\x7f]/g, " "), Math.max(1, width));
-    return [row(`MLX local log: ${this.paths[this.selected]}`), ...body.map(row), row("↑↓/Pg scroll · End follow · Tab switch log · q/Esc close")];
+    return [row(`Splash log: ${this.paths[this.selected]}`), ...body.map(row), row("↑↓/Pg scroll · End follow · Tab switch log · q/Esc close")];
   }
   invalidate() {}
   dispose() { clearInterval(this.timer); }

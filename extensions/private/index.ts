@@ -2,16 +2,16 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export default function (pi: ExtensionAPI) {
   pi.registerCommand("private", {
-    description: "Start a fresh session named Private using local Qwen",
+    description: "Start a fresh session named Private using local Inkling",
     handler: async (args, ctx) => {
       const finish = args.trim() === "--finish";
       if (args.trim() && !finish) {
         ctx.ui.notify("Use /private without arguments, then ask in the new session.", "warning");
         return;
       }
-      const model = ctx.modelRegistry.find("mlx-core", "mlx-community/Qwen3.8-27B-4bit");
+      const model = ctx.modelRegistry.find("splash", "harness-hub/Inkling-2-Mini-pi-adapted");
       if (!model) {
-        ctx.ui.notify("Local Qwen is unavailable. Check mlx-core and the installed model.", "error");
+        ctx.ui.notify("Local Inkling is unavailable. Check splash-core and the installed model.", "error");
         return;
       }
       if (finish) {
@@ -20,7 +20,7 @@ export default function (pi: ExtensionAPI) {
           return;
         }
         if (await pi.setModel(model)) pi.setSessionName("Private");
-        else ctx.ui.notify("Could not select local Qwen. No prompt was sent.", "error");
+        else ctx.ui.notify("Could not select local Inkling. No prompt was sent.", "error");
         return;
       }
       await ctx.waitForIdle();

@@ -8,7 +8,7 @@ import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 
 const exec = promisify(execFile);
-const MANAGED_BY = "pi-mlx-core-provider";
+const MANAGED_BY = "pi-splash-core-provider";
 const HEARTBEAT_MS = 10_000;
 const LEASE_TTL_MS = 45_000;
 const LOCK_TIMEOUT_MS = 30_000;
@@ -27,16 +27,15 @@ export interface ServerState {
 }
 interface Lease {
   managedBy: string;
-  usesMlx: boolean;
+  usesSplash: boolean;
   pid: number;
   processStart: string;
 }
 export interface LifecycleOptions {
   root: string;
   binary: string;
-  modelDir: string;
+  args: string[];
   watchdog: string;
-  contextTokens: number;
   readyTimeoutMs: number;
 }
 
@@ -87,7 +86,7 @@ export function createLifecycle(options: LifecycleOptions) {
     return ownProcessStart;
   }
   async function isLeaseForLiveProcess(lease: Lease | undefined): Promise<boolean> {
-    if (!lease || lease.managedBy !== MANAGED_BY || lease.usesMlx !== true) return false;
+    if (!lease || lease.managedBy !== MANAGED_BY || lease.usesSplash !== true) return false;
     if (!isPidAlive(lease.pid) || !lease.processStart) return false;
     return (await processStart(lease.pid)) === lease.processStart;
   }
@@ -98,8 +97,8 @@ export function createLifecycle(options: LifecycleOptions) {
     if (state.apiBaseUrl !== `http://127.0.0.1:${state.port}/v1`) return false;
     const args = await processArgs(state.pid);
     // Unlike the ds4 port fallback, never adopt an app-owned or foreign server.
-    return /(^|[/\s])mlx-serve(\s|$)/.test(args)
-      && args.includes(`--port ${state.port}`) && args.includes("--host 127.0.0.1");
+    return /(^|[/\s])(splash|launcher\.py) serve\s|\s-m server\.server\s/.test(args)
+      && args.includes(`--port ${state.port}`) && (!args.includes("--host ") || args.includes("--host 127.0.0.1"));
   }
   async function isLockDirStale(): Promise<boolean> {
     const owner = await readJson<{ pid: number; processStart: string }>(join(lockDir, "owner.json"));
@@ -116,7 +115,7 @@ export function createLifecycle(options: LifecycleOptions) {
     await mkdir(root, { recursive: true, mode: 0o700 });
     const started = Date.now();
     while (true) {
-      if (disposed) throw new Error("MLX lifecycle disposed");
+      if (disposed) throw new Error("Splash lifecycle disposed");
       try {
         await mkdir(lockDir, { mode: 0o700 });
         await writeJsonAtomic(join(lockDir, "owner.json"), {
@@ -127,7 +126,7 @@ export function createLifecycle(options: LifecycleOptions) {
       } catch (error: any) {
         if (error.code !== "EEXIST") throw error;
         if (await isLockDirStale()) { await trash(lockDir); continue; }
-        if (Date.now() - started > LOCK_TIMEOUT_MS) throw new Error(`Timed out waiting for MLX lifecycle lock: ${lockDir}`);
+        if (Date.now() - started > LOCK_TIMEOUT_MS) throw new Error(`Timed out waiting for Splash lifecycle lock: ${lockDir}`);
         await sleep(100 + Math.floor(Math.random() * 150));
       }
     }
@@ -138,7 +137,7 @@ export function createLifecycle(options: LifecycleOptions) {
     if (disposed) return;
     const now = Date.now();
     await writeJsonAtomic(leaseFile, {
-      managedBy: MANAGED_BY, usesMlx: true, pid: process.pid,
+      managedBy: MANAGED_BY, usesSplash: true, pid: process.pid,
       processStart: await getOwnProcessStart(), cwd: process.cwd(),
       updatedAt: now, updatedAtIso: new Date(now).toISOString(),
     });
@@ -161,7 +160,7 @@ export function createLifecycle(options: LifecycleOptions) {
     try {
       const child = spawn("/bin/sh", [options.watchdog, root], {
         detached: true, stdio: ["ignore", fd, fd],
-        env: { ...process.env, MLX_LEASE_TTL_S: "45", MLX_WATCHDOG_POLL_S: "2", MLX_SHUTDOWN_GRACE_S: "60" },
+        env: { ...process.env, SPLASH_LEASE_TTL_S: "45", SPLASH_WATCHDOG_POLL_S: "2", SPLASH_SHUTDOWN_GRACE_S: "60" },
       });
       await new Promise<void>((resolve, reject) => { child.once("spawn", resolve); child.once("error", reject); });
       child.unref();
@@ -191,14 +190,12 @@ export function createLifecycle(options: LifecycleOptions) {
     });
   }
   function argsForPort(port: number): string[] {
-    return ["--serve", "--model-dir", options.modelDir, "--host", "127.0.0.1", "--port", String(port),
-      "--ctx-size", String(options.contextTokens), "--max-resident-models", "1", "--no-vision",
-      "--no-warmup-eager", "--log-level", "error", "--log-file", join(root, "server.log")];
+    return ["serve", ...options.args, "--host", "127.0.0.1", "--port", String(port)];
   }
   async function startServerLocked(): Promise<ServerState> {
     const port = await allocateRandomPort();
     const args = argsForPort(port);
-    await appendFile(logFile, `[${new Date().toISOString()}] start mlx-serve on 127.0.0.1:${port}\n`, { mode: 0o600 });
+    await appendFile(logFile, `[${new Date().toISOString()}] start splash on 127.0.0.1:${port}\n`, { mode: 0o600 });
     const fd = openSync(logFile, "a", 0o600);
     let pid: number;
     try {
@@ -211,7 +208,7 @@ export function createLifecycle(options: LifecycleOptions) {
       child.unref();
     } finally { closeSync(fd); }
     const identity = await processStart(pid);
-    if (!identity) throw new Error(`mlx-serve exited at startup; see ${logFile}`);
+    if (!identity) throw new Error(`splash exited at startup; see ${logFile}`);
     const state: ServerState = {
       managedBy: MANAGED_BY, pid, processStart: identity, port,
       apiBaseUrl: `http://127.0.0.1:${port}/v1`, binary: options.binary, args,
@@ -219,54 +216,54 @@ export function createLifecycle(options: LifecycleOptions) {
     await writeJsonAtomic(stateFile, state);
     return state;
   }
-  async function health(state: ServerState): Promise<boolean> {
+  async function health(state: ServerState, path = "health"): Promise<boolean> {
     if (state.stopping || !await isManaged(state)) return false;
     try {
-      const response = await fetch(`${state.apiBaseUrl}/models`, { signal: AbortSignal.timeout(2000), redirect: "error" });
+      const response = await fetch(`${state.apiBaseUrl.replace(/\/v1$/, "")}/${path}`, { signal: AbortSignal.timeout(2000), redirect: "error" });
       return response.ok;
     } catch { return false; }
   }
   async function waitForServerReady(state: ServerState, onStatus?: (message: string) => void): Promise<void> {
     const started = Date.now();
     while (Date.now() - started < options.readyTimeoutMs) {
-      if (disposed) throw new Error("MLX startup cancelled");
-      if (!await isManaged(state)) throw new Error(`mlx-serve exited before readiness; see ${logFile}`);
-      if (await health(state)) return;
-      onStatus?.(`mlx-serve starting (${Math.round((Date.now() - started) / 1000)}s)`);
+      if (disposed) throw new Error("Splash startup cancelled");
+      if (!await isManaged(state)) throw new Error(`splash exited before readiness; see ${logFile}`);
+      if (await health(state, "ready")) return;
+      onStatus?.(`Splash loading model (${Math.round((Date.now() - started) / 1000)}s)`);
       await sleep(500);
     }
-    throw new Error(`Timed out waiting for mlx-serve; see ${logFile}`);
+    throw new Error(`Timed out waiting for splash; see ${logFile}`);
   }
   async function ensureInner(onStatus?: (message: string) => void): Promise<ServerState> {
     let state: ServerState | undefined;
     while (!state) {
-      if (disposed) throw new Error("MLX startup cancelled");
+      if (disposed) throw new Error("Splash startup cancelled");
       state = await withLock(async () => {
         await activateLease();
-        if (disposed) throw new Error("MLX startup cancelled");
+        if (disposed) throw new Error("Splash startup cancelled");
         const existing = await readJson<ServerState>(stateFile);
         if (await isManaged(existing)) {
           if (existing!.stopping) return undefined;
           if (existing!.binary !== options.binary || JSON.stringify(existing!.args) !== JSON.stringify(argsForPort(existing!.port))) {
-            throw new Error("MLX server configuration differs from this Pi session. Close its other users before changing settings.");
+            throw new Error("Splash server configuration differs from this Pi session. Close its other users before changing settings.");
           }
           return existing;
         }
         if (existing) await trash(stateFile);
-        if (disposed) throw new Error("MLX startup cancelled");
+        if (disposed) throw new Error("Splash startup cancelled");
         return startServerLocked();
       });
-      if (!state) { onStatus?.("Waiting for previous mlx-serve shutdown"); await sleep(500); }
+      if (!state) { onStatus?.("Waiting for previous splash shutdown"); await sleep(500); }
     }
     await waitForServerReady(state, onStatus);
     return state;
   }
   async function ensure(signal?: AbortSignal, onStatus?: (message: string) => void): Promise<ServerState> {
     signal?.throwIfAborted();
-    if (disposed) throw new Error("MLX lifecycle disposed");
+    if (disposed) throw new Error("Splash lifecycle disposed");
     if (onStatus) startupStatuses.add(onStatus);
     if (!startupPromise) {
-      notifyStartup("Preparing mlx-serve");
+      notifyStartup("Preparing splash");
       const pending = ensureInner(notifyStartup);
       const shared = pending.finally(() => { if (startupPromise === shared) startupPromise = undefined; });
       startupPromise = shared;
@@ -281,7 +278,7 @@ export function createLifecycle(options: LifecycleOptions) {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(signal.reason ?? new Error("MLX request aborted"));
+        reject(signal.reason ?? new Error("Splash request aborted"));
       };
       signal.addEventListener("abort", abort, { once: true });
       pending.then(value => { if (!settled) resolve(value); }, error => { if (!settled) reject(error); })

@@ -3,7 +3,7 @@
 A shortcut in the **current Pi window**:
 
 1. Create a fresh session, without copying conversation history.
-2. Select `mlx-core/mlx-community/Qwen3.8-27B-4bit`.
+2. Select `splash/harness-hub/Inkling-2-Mini-pi-adapted`.
 3. Name the session `Private`.
 
 Everything else stays normal: tools, shell, extensions, configuration, and saved
@@ -12,7 +12,7 @@ or model lock. This is a convenience command, not a privacy sandbox. Start a
 fresh session before switching personal local-model work to a cloud model.
 
 Enabled through `config.yml` and `~/.pi/agent/extensions/private`. Requires the
-existing `mlx-core` extension and installed Qwen model. Run `/reload`, then
+`splash-core` extension and its installed Inkling model. Run `/reload`, then
 `/private`. Use `/resume` to return to another session.
 
 If you still have an old launcher-created Pi window, close it and use the command

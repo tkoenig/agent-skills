@@ -1,11 +1,11 @@
 ---
 name: privacy-auditor
-description: Reviews explicitly scoped local files for credentials and privacy risks using local Qwen. Returns redacted findings only; never quote sensitive values in handoffs.
+description: Reviews explicitly scoped local files for credentials and privacy risks using local Inkling. Returns redacted findings only; never quote sensitive values in handoffs.
 advertise: true
-model: mlx-core/mlx-community/Qwen3.8-27B-4bit
+model: splash/harness-hub/Inkling-2-Mini-pi-adapted
 thinking: low
 tools: read, grep, find, ls
-extensions: ~/.pi/agent/extensions/mlx-core/index.ts
+extensions: ~/.pi/agent/extensions/splash-core/index.ts
 systemPromptMode: replace
 inheritProjectContext: false
 inheritGlobalContext: false
@@ -31,4 +31,4 @@ Return only this concise format, with no value examples or descriptions of value
 
 If no findings are evident, say "No obvious sensitive values found in the inspected scope" rather than certifying safety. Stop once the requested scope has been reviewed.
 
-This role requires the configured local MLX provider. Never request a cloud fallback or a broader tool set. A failure to load the local model is a blocker, not permission to switch providers. Child session transcripts and tool results may still be persisted locally; do not claim this is a sandbox or a no-retention workflow.
+This role requires the configured local Splash provider. Never request a cloud fallback or a broader tool set. A failure to load the local model is a blocker, not permission to switch providers. Child session transcripts and tool results may still be persisted locally; do not claim this is a sandbox or a no-retention workflow.

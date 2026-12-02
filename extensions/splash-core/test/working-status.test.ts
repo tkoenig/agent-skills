@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { lazyStream, type AssistantMessage, type AssistantMessageEvent, type Model } from "@earendil-works/pi-ai";
 import { requestWorkingStatus } from "../working-status.ts";
 
-const model = { id: "synthetic", provider: "mlx-core", api: "openai-completions" } as Model<any>;
+const model = { id: "synthetic", provider: "splash", api: "openai-completions" } as Model<any>;
 const result = { role: "assistant", content: [], stopReason: "stop" } as unknown as AssistantMessage;
 const event = (type: AssistantMessageEvent["type"]) => ({ type } as AssistantMessageEvent);
 
