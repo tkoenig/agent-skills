@@ -8,6 +8,7 @@ global_skills:
   - librarian
 
   # Local and externally managed skills
+  - explainer-video
   - github
   - hunk-review
   - herdr-core
@@ -24,6 +25,7 @@ global_prompts:
   - commit
   - dependabot
   - discuss-review
+  - explainer
   - is
   - pr-review
   - pr-review-parallel

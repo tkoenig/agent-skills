@@ -109,6 +109,9 @@ Debug CSS override issues involving Tailwind/DaisyUI cascade layers, specificity
 DaisyUI 5 components and Tailwind CSS 4 templates.  
 **Requires:** daisyUI Blueprint MCP (server name `daisyui`)
 
+### explainer-video
+Short narrated explainer videos from an issue, PR, document or notes: local Qwen3-TTS narration (preset or cloned voice, English or German), HTML scenes rendered with headless Chrome and ffmpeg. Used by the `/explainer` prompt.
+
 ### github
 GitHub CLI integration (`gh` for issues, PRs, CI).  
 **Install:** `brew install gh`
@@ -175,6 +178,9 @@ Review and commit staged changes with verification, conventional commits, and op
 
 ### dependabot
 Review all open Dependabot PRs, research upstream dependency changes, and recommend merge safety.
+
+### explainer
+Make a short narrated explainer video for an issue, PR, document or topic, using the `explainer-video` skill.
 
 ### is
 Verify a GitHub issue against the code and propose the smallest useful change. Analysis only.
