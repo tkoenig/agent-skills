@@ -3,7 +3,7 @@ name: fable
 description: Second-opinion decision-consistency oracle on Claude Fable; same contract as oracle, different model family
 advertise: true
 tools: read, grep, find, ls, bash
-model: claude-code/claude-fable-5-2
+model: pi-claude-cli/claude-fable-5-2
 thinking: xhigh
 acceptanceRole: read-only
 systemPromptMode: replace
