@@ -37,6 +37,7 @@ global_extensions:
   - openai-image-gen
   - current-pr
   - splash-core
+  - heic-read
   - private
 
 # GitHub-hosted skills

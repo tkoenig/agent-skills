@@ -204,6 +204,13 @@ its installed Inkling model.
 Enabled through `global_extensions`; see
 [`extensions/private/README.md`](extensions/private/README.md) for boundaries and tests.
 
+### heic-read
+Pi's `read` shows only PNG, JPEG, GIF, WebP and BMP as images and returns a HEIC
+photo as binary text (about 25K tokens). This converts `.heic`/`.heif` reads to an
+upright JPEG of at most 2000 px with ImageMagick (`-auto-orient`, `-strip` removes
+EXIF/GPS) in `$TMPDIR/pi-heic-read`, so every model gets a small, correctly rotated
+image. Enabled through `global_extensions`. Test: `node --test extensions/heic-read/heic-read.test.mjs`.
+
 ### splash-core
 Local [Splash](https://github.com/incoai/splash) provider: starts one loopback
 `splash serve` per configured model on demand and stops it after the last Pi
