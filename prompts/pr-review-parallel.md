@@ -12,7 +12,7 @@ This is a review-only workflow. Do not edit source files, apply fixes, commit, p
 ## 1. Establish the review target
 
 - Read the project's AGENTS.md and applicable nested instructions. Read the `github` and `herdr-core` skills and run `hc --skill` before using Herdr. Require `HC_TERMINAL_ID` and a working `hc` in the coordinator; otherwise stop and ask before substituting a sequential review.
-- Name the current terminal tab after the PR(s) and model, e.g. `Review #830 (claude-opus-5-5)` or `Review #830 #831 (gpt-5.5)`; omit the suffix if `PI_MODEL` is unset. This step is best-effort: ignore failures and don't mention it.
+- Name the current terminal tab after the PR(s) and model, e.g. `Review #830 (<model>)` or `Review #830 #831 (<model>)`; omit the suffix if `PI_MODEL` is unset. This step is best-effort: ignore failures and don't mention it.
   - Inside Rex (`REX_BLOCK` is set): `rex window rename -s "$REX_SESSION" "$(rex block inspect "$REX_BLOCK" --json | jq -r .block.window_id)" "Review #<number>${PI_MODEL:+ ($PI_MODEL)}" >/dev/null 2>&1 || true`
   - Inside the Herdr app (`HC_TERMINAL_ID` is set): `herdr-app do tab.rename --id "$(hc get "$HC_TERMINAL_ID" --json | jq -r '.labels["herdr.tab"]')" --name "Review #<number>${PI_MODEL:+ ($PI_MODEL)}" >/dev/null 2>&1 || true`
 - Resolve each PR's repository and read its title, body, author, base/head refs and SHAs, commits, changed files, comments, reviews, and checks using `gh`.
@@ -41,9 +41,9 @@ Launch each reviewer as a fresh interactive Pi session in a background Herdr ter
 
 ### Model and effort policy
 
-- Default every reviewer to `pi-claude-cli/claude-opus-5-5`, with an explicit model override on each child rather than inheriting the coordinator's or agent's model.
-- Use `high` effort for correctness (including behavior/edge cases) and concurrency/data safety; use `medium` for tests, maintainability, cross-surface consistency, CDN/cache, and performance. Pass the effort explicitly with `--thinking`. Do not use maximum effort by default.
-- Use Fable only when the user explicitly requests it, for a focused second opinion. This prompt's reviewer approval does not authorize a Fable fanout or an automatic escalation to Fable.
+- Read the coordinator's current `PI_PROVIDER`, `PI_MODEL` and `PI_REASONING_LEVEL` from the environment before dispatch. Use that exact provider and model for every reviewer. If any value is unavailable, ask rather than guessing or using global defaults.
+- Use the coordinator's reasoning level for tests, maintainability, consistency, CDN/cache and performance. For correctness (including behavior/edge cases) and concurrency/data safety, raise it by one supported level: `off → minimal → low → medium → high → xhigh → max`. Skip unsupported levels and stay at the model's maximum if already there. Pass each resolved level explicitly with `--thinking`.
+- Never escalate to Fable automatically. If Fable is selected, confirm explicit approval for a Fable fanout before dispatch.
 - Before launching, briefly state each review angle's resolved model, effort, and fresh-context setting. If the configured model is unavailable, report the blocker and ask before substituting another model.
 
 Default angles:
@@ -144,7 +144,7 @@ hc run --bg --json --name "$name" --cwd "$worktree" --parent "$HC_TERMINAL_ID" \
   --tools read,grep,find,ls,bash,codemode "$task"
 ```
 
-- Use separate provider and model values (default `pi-claude-cli` and `claude-opus-5-5`). Pass each complete task below as a single literal argument, never interpolate PR text into shell code. Include the coordinator's actual terminal ID in the task, not the child's `$HC_TERMINAL_ID`. Do not use print mode or open reviewer tabs.
+- Pass each complete task below as a single literal argument, never interpolate PR text into shell code. Include the coordinator's actual terminal ID in the task, not the child's `$HC_TERMINAL_ID`. Do not use print mode or open reviewer tabs.
 - Record each returned address and start time. Check `first_message.sent` when present. On failed or uncertain delivery inspect `hc get` and `hc read` before retrying; never launch duplicates or bypass prompts. Report launch blockers with the angle, worktree and pinned head.
 - Require direct read-only Bash/Git inspection of the pinned merge-base-to-head diff. Stop if unavailable. Bound reviews by scope and time, not tool count: enforce a deadline of about 20 minutes per reviewer using the remaining time on waits and `hc interrupt` for overruns. A wait timeout alone does not stop a reviewer.
 
