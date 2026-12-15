@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+require "securerandom"
+require "yaml"
+
+parent = ENV.fetch("PI_SESSION_ID")
+fork_args = ARGV.first == "--fork" ? [ARGV.shift, ENV.fetch("PI_SESSION_FILE")] : []
+role, slug, task = ARGV.fetch_values(0, 1, 2)
+
+dir = File.expand_path("~/.pi/agent")
+path = "#{dir}/agents/#{role}.md"
+profile = File.file?(path) ? YAML.safe_load_file(path) : {}
+settings = JSON.parse(File.read("#{dir}/settings.json"))
+profile.merge!(settings.dig("subagents", "agentOverrides", role) || {})
+
+session = SecureRandom.uuid
+name = "#{role}-#{slug}"
+prompt = <<~TEXT
+  Work independently. Do not delegate. Read only unless the brief explicitly authorizes changes.
+  When done or blocked, send your findings or blocker via intercom({action: "send", to: "#{parent}", message: "..."}).
+
+  #{task}
+TEXT
+
+output, status = Open3.capture2(
+  "hc", "run", "--bg", "--json", "--name", name, "--cwd", Dir.pwd, "--parent", ENV.fetch("HC_TERMINAL_ID"),
+  "--", File.expand_path("~/bin/pi"), *fork_args, "--session-id", session, "--name", name,
+  "--model", profile.fetch("model"), "--thinking", profile.fetch("thinking"), prompt
+)
+abort output unless status.success?
+run = JSON.parse(output)
+puts JSON.generate("address" => run["address"], "session" => session)
+exit 1 if run["state"] != "live"
