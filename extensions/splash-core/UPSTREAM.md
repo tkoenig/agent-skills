@@ -48,6 +48,7 @@ narrow and compare lifecycle fixes against upstream before inventing alternative
    rather than restarting a server another session might be using.
 5. `/splash stop` releases only this session's leases; it cannot force-stop others.
    Cancellation of one request does not cancel shared startup.
-6. Runtime metadata/locks are moved to macOS Trash, per this machine's policy,
-   rather than permanently deleted. This makes the implementation macOS-only.
+6. Locks, leases and state files are runtime files this extension creates and
+   removes many times a minute. They are deleted directly, never moved to the
+   macOS Trash (mlx-core trashed them, which added a Trash entry every few seconds).
 7. Models come from `settings.json`, not from scanning a directory.

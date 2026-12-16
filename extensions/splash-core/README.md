@@ -7,7 +7,7 @@ demand and stops it once no Pi session uses it. Forked from this repository's
 
 ## Requirements
 
-- macOS / Apple Silicon, `/usr/bin/trash`, Node 22.18+ for tests.
+- macOS / Apple Silicon, Node 22.18+ for tests.
 - Splash (`brew install incoai/tap/splash`), 1.7.5 tested.
 - Every model and its DFlash2 draft already installed. The extension starts
   Splash with `HF_HUB_OFFLINE=1`, so run `splash serve --model …` once by hand

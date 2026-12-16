@@ -3,7 +3,7 @@
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { closeSync, openSync } from "node:fs";
-import { mkdir, readFile, writeFile, rename, stat, readdir, appendFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rename, stat, readdir, appendFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 
@@ -44,10 +44,8 @@ export async function readJson<T>(path: string): Promise<T | undefined> {
   catch (error: any) { if (error.code === "ENOENT") return; throw error; }
 }
 
-// Local policy: recoverable deletion, including runtime metadata and locks.
-export async function trash(path: string): Promise<void> {
-  try { await stat(path); } catch (e: any) { if (e.code === "ENOENT") return; throw e; }
-  await exec("/usr/bin/trash", [path]);
+export async function remove(path: string): Promise<void> {
+  await rm(path, { recursive: true, force: true });
 }
 
 export function createLifecycle(options: LifecycleOptions) {
@@ -125,13 +123,13 @@ export function createLifecycle(options: LifecycleOptions) {
         break;
       } catch (error: any) {
         if (error.code !== "EEXIST") throw error;
-        if (await isLockDirStale()) { await trash(lockDir); continue; }
+        if (await isLockDirStale()) { await remove(lockDir); continue; }
         if (Date.now() - started > LOCK_TIMEOUT_MS) throw new Error(`Timed out waiting for Splash lifecycle lock: ${lockDir}`);
         await sleep(100 + Math.floor(Math.random() * 150));
       }
     }
     try { return await fn(); }
-    finally { await trash(lockDir); }
+    finally { await remove(lockDir); }
   }
   async function touchLease(): Promise<void> {
     if (disposed) return;
@@ -148,7 +146,7 @@ export function createLifecycle(options: LifecycleOptions) {
       const file = join(clientDir, entry);
       const lease = await readJson<Lease>(file);
       const info = await stat(file).catch(() => undefined);
-      if (!info || Date.now() - info.mtimeMs > LEASE_TTL_MS || !await isLeaseForLiveProcess(lease)) await trash(file);
+      if (!info || Date.now() - info.mtimeMs > LEASE_TTL_MS || !await isLeaseForLiveProcess(lease)) await remove(file);
     }
   }
   async function ensureWatchdog(): Promise<void> {
@@ -249,7 +247,7 @@ export function createLifecycle(options: LifecycleOptions) {
           }
           return existing;
         }
-        if (existing) await trash(stateFile);
+        if (existing) await remove(stateFile);
         if (disposed) throw new Error("Splash startup cancelled");
         return startServerLocked();
       });
@@ -290,7 +288,7 @@ export function createLifecycle(options: LifecycleOptions) {
     if (heartbeat) clearInterval(heartbeat);
     heartbeat = undefined;
     if (startupPromise) await startupPromise.catch(() => {});
-    await withLock(async () => { await trash(leaseFile); });
+    await withLock(async () => { await remove(leaseFile); });
     // The watchdog owns reference counting and shutdown, exactly as in pi-ds4.
   }
   async function dispose(reason: string): Promise<void> {
@@ -301,7 +299,7 @@ export function createLifecycle(options: LifecycleOptions) {
     startupStatuses.clear();
     if (startupPromise) await Promise.race([startupPromise.catch(() => {}), sleep(5_000)]);
     // /reload/session replacement retains a brief lease for the new instance.
-    if (reason === "quit") await trash(leaseFile);
+    if (reason === "quit") await remove(leaseFile);
   }
   async function status(): Promise<{ state?: ServerState; healthy: boolean }> {
     const state = await readJson<ServerState>(stateFile);

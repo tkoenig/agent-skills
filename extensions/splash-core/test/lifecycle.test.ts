@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { once } from "node:events";
-import { createLifecycle, readJson, trash } from "../lifecycle.ts";
+import { createLifecycle, readJson, remove } from "../lifecycle.ts";
 import { readLogTail } from "../log-viewer.ts";
 const watchdog = fileURLToPath(new URL("../splash-watchdog.sh", import.meta.url));
 const exec = promisify(execFile);
@@ -37,7 +37,7 @@ async function settleIsolated(root: string, pid?: number) {
   // test-root invocation to disappear rather than trusting that record alone.
   await until(async () => !(await exec("ps", ["axww", "-o", "args="])).stdout
     .split("\n").some(args => args.includes(`${watchdog} ${join(root, "state")}`)));
-  await trash(root);
+  await remove(root);
 }
 async function send(child: ChildProcess, command: string): Promise<any> {
   const result = once(child, "message"); child.send!(command);
@@ -249,5 +249,11 @@ test("log tail is bounded and missing logs stay local", async () => {
     assert.ok(lines.length <= 2000);
     assert.ok(lines.some(line => line.includes("last synthetic line")));
     assert.ok(lines.length < 30000);
-  } finally { await trash(root); }
+  } finally { await remove(root); }
+});
+
+test("runtime files are deleted directly, never moved to the Trash", async () => {
+  for (const file of ["../lifecycle.ts", "../splash-watchdog.sh"]) {
+    assert.doesNotMatch(await readFile(fileURLToPath(new URL(file, import.meta.url)), "utf8"), /trash/i, file);
+  }
 });

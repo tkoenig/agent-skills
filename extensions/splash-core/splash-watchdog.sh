@@ -141,7 +141,7 @@ active_lease_count() {
     fi
 
     if [ "$stale" -eq 1 ]; then
-      /usr/bin/trash "$file" 2>/dev/null || true
+      rm -f "$file"
     else
       count=$((count + 1))
     fi
@@ -176,7 +176,7 @@ EOF
 clear_state_if_dead() {
   pid=$1
   if ! pid_alive "$pid"; then
-    /usr/bin/trash "$state_file" 2>/dev/null || true
+    rm -f "$state_file"
   fi
 }
 
@@ -210,7 +210,7 @@ stop_server() {
   pid=$(managed_server_pid || true)
 
   if [ -z "$pid" ]; then
-    /usr/bin/trash "$state_file" 2>/dev/null || true
+    rm -f "$state_file"
     log "no active splash"
     return 0
   fi
@@ -249,7 +249,7 @@ watchdog_file="$splash_dir/watchdog.json"
 have_lock=0
 unlock() {
   if [ "$have_lock" -eq 1 ]; then
-    /usr/bin/trash "$lock_dir" || exit 1
+    rm -f "$lock_dir/owner.json" && rmdir "$lock_dir" || exit 1
     have_lock=0
   fi
 }
@@ -266,10 +266,10 @@ lock() {
   if [ -n "$owner" ]; then
     actual=$(process_start "$owner")
     if ! pid_alive "$owner" || { [ -n "$actual" ] && [ -n "$expected" ] && [ "$actual" != "$expected" ]; }; then
-      /usr/bin/trash "$lock_dir" 2>/dev/null || true
+      rm -f "$lock_dir/owner.json"; rmdir "$lock_dir" 2>/dev/null || true
     fi
   elif [ $(( $(date +%s) - $(mtime_sec "$lock_dir") )) -gt 60 ]; then
-    /usr/bin/trash "$lock_dir" 2>/dev/null || true
+    rm -f "$lock_dir/owner.json"; rmdir "$lock_dir" 2>/dev/null || true
   fi
   return 1
 }
@@ -280,7 +280,7 @@ while :; do
     log "no active Splash leases; stopping server"
     stop_server
     if [ "$(json_number_field pid "$watchdog_file")" = "$$" ]; then
-      /usr/bin/trash "$watchdog_file" 2>/dev/null || true
+      rm -f "$watchdog_file"
     fi
     log "exiting"
     exit 0
