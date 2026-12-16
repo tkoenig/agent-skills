@@ -42,6 +42,7 @@ global_extensions:
   - splash-core
   - heic-read
   - private
+  - save-session
 
 # GitHub-hosted skills
 github_skills:
