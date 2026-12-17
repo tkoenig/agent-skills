@@ -43,6 +43,7 @@ global_extensions:
   - heic-read
   - private
   - save-session
+  - session-resume
 
 # GitHub-hosted skills
 github_skills:
