@@ -33,7 +33,7 @@ Use `--help` and `query commands`/`query capabilities` to check current syntax;
 the CLI and documented main branch can differ from the installed release.
 
 If IPC is unavailable, check whether OmniWM is running and whether
-`[general] ipcEnabled = true` in its settings. Do not enable it without permission,
+`general.ipcEnabled = true` in its settings. Do not enable it without permission,
 read its authorization secret, substitute an old CLI, or launch a focus-stealing
 app while focus protection is unavailable. Unmanaged windows cannot be protected
 using OmniWM's focused-window query.
@@ -79,24 +79,26 @@ Never resize a user's window merely to make a screenshot or click easier.
 
 ## This Mac: Dwindle and shortcuts
 
-The tracked configuration is `omniwm/settings.toml` in the dotfiles repository,
-linked at `~/.config/omniwm/settings.toml`. Read its current contents before editing
+The tracked configuration is `omniwm/settings.luau` in the dotfiles repository,
+linked at `~/.config/omniwm/settings.luau`. Read its current contents before editing
 or sending hotkeys: GUI edits write back and bindings can change. Never run
 AeroSpace alongside OmniWM. Do not change macOS privacy permissions or disable SIP.
 
-Workspaces (agreed 2026-10-21; separate work and private contexts):
+Workspaces:
 
 | WS | Purpose | Layout | App rules |
 |---|---|---|---|
-| 1 | General/default | dwindle | – |
+| 1 | General/default | dwindle | Safari, Finder, Preview |
 | 2 | Development/current project | dwindle | Herdr |
 | 3 | Work communication | niri (tabbed) | Slack, Mail, bob web app, Handoff |
-| 4 | Private | niri (tabbed) | Messages, Calendar, Maps |
-| 5 | Maker | dwindle | Bambu Studio |
+| 4 | Private | niri (tabbed) | Messages, Calendar, Maps, Home |
+| 5 | Maker | dwindle | OpenSCAD, Bambu Studio |
 | 6 | Agent browser | dwindle | Safari Technology Preview (Safari MCP) |
 
 Mail holds work and private accounts; OmniWM cannot route by account, so it
-stays on 3. Only pin apps dedicated to one context.
+stays on 3. Set `assignToWorkspaceForAllWindows = true` on assigned apps so additional
+windows don't open on the active workspace. This routes new windows, not focus.
+Keep interactive CAD tools available on 5 for manual review while agents work on 2.
 
 Configured navigation:
 
@@ -136,8 +138,8 @@ an exit status or keystroke guarantees the desired geometry.
 
 Preserve unrelated settings and stable workspace IDs. `general.defaultLayoutType`
 is only a fallback; per-workspace `layoutType` overrides it. Change both when
-setting the layout everywhere. Use exact edits, validate TOML, then check live
-workspace state. Do not replace the full settings file with a partial example:
+setting the layout everywhere. Use exact edits, check live rules with `query rules --json`,
+then verify workspace state. Do not replace the full settings file with a partial example:
 this release expects a complete schema. Config reloads live; Start at Login is
 managed by macOS separately.
 
