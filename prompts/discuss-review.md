@@ -9,6 +9,7 @@ Let's discuss your review findings one at a time. Present the first finding, the
 - Use plain, simplified technical English.
 - Use terms already established in this conversation or repository.
 - Explain any unfamiliar term.
+- Make each finding easy to scan following Nielsen Norman Group guidelines. Lead with the problem, explain its impact, then present the recommended change. Use short paragraphs and selective bold emphasis.
 - Stay concise.
 - No edits.
 - After discussing all findings, ask whether to post a review summary.
