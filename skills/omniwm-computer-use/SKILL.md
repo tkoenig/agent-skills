@@ -93,7 +93,7 @@ Workspaces:
 | 3 | Work communication | niri (tabbed) | Slack, Mail, bob web app, Handoff |
 | 4 | Private | niri (tabbed) | Messages, Calendar, Maps, Home |
 | 5 | Maker | dwindle | OpenSCAD, Bambu Studio |
-| 6 | Agent browser | dwindle | Safari Technology Preview (Safari MCP) |
+| 6 | Agent browser | niri (full-width columns) | Safari Technology Preview (Safari MCP) |
 
 Mail holds work and private accounts; OmniWM cannot route by account, so it
 stays on 3. Set `assignToWorkspaceForAllWindows = true` on assigned apps so additional
